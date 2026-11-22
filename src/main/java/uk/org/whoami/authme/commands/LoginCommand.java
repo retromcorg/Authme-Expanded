@@ -26,6 +26,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import org.bukkit.event.Event;
+import uk.org.whoami.authme.AuthMe;
 import uk.org.whoami.authme.ConsoleLogger;
 import uk.org.whoami.authme.cache.auth.PlayerAuth;
 import uk.org.whoami.authme.cache.auth.PlayerCache;
@@ -45,8 +46,10 @@ public class LoginCommand implements CommandExecutor {
     private Messages m = Messages.getInstance();
     private Settings settings = Settings.getInstance();
     private DataSource database;
+    private AuthMe plugin;
 
-    public LoginCommand(DataSource database) {
+    public LoginCommand(AuthMe plugin, DataSource database) {
+        this.plugin = plugin;
         this.database = database;
     }
 
@@ -115,6 +118,7 @@ public class LoginCommand implements CommandExecutor {
                     sender.getServer().getScheduler().cancelTask(limbo.getTimeoutTaskId());
                     LimboCache.getInstance().deleteLimboPlayer(name);
                 }
+                plugin.getCookieLogin().issue(player, name, hash, ip);
                 player.sendMessage(m._("login"));
                 ConsoleLogger.info(player.getDisplayName() + " logged in!");
 //                callLogin(player, callLogin.Reason.AuthemeLogin); // Run Event

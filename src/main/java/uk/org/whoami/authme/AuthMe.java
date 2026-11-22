@@ -28,6 +28,7 @@ import uk.org.whoami.authme.cache.auth.PlayerAuth;
 import uk.org.whoami.authme.cache.auth.PlayerCache;
 import uk.org.whoami.authme.cache.limbo.LimboCache;
 import uk.org.whoami.authme.commands.*;
+import uk.org.whoami.authme.cookie.CookieLogin;
 import uk.org.whoami.authme.datasource.CacheDataSource;
 import uk.org.whoami.authme.datasource.DataSource;
 import uk.org.whoami.authme.datasource.FileDataSource;
@@ -52,6 +53,11 @@ public class AuthMe extends JavaPlugin {
     private boolean isUUIDCoreEnabled;
     private boolean isBetaEvolutionsEnabled;
     private boolean runningPoseidon = false;
+    private final CookieLogin cookieLogin = new CookieLogin();
+
+    public CookieLogin getCookieLogin() {
+        return cookieLogin;
+    }
 
     @Override
     public void onEnable() {
@@ -160,7 +166,7 @@ public class AuthMe extends JavaPlugin {
 
         this.getCommand("authme").setExecutor(new AdminCommand(database));
         this.getCommand("register").setExecutor(new RegisterCommand(this, database));
-        this.getCommand("login").setExecutor(new LoginCommand(database));
+        this.getCommand("login").setExecutor(new LoginCommand(this, database));
         this.getCommand("changepassword").setExecutor(new ChangePasswordCommand(database));
         this.getCommand("logout").setExecutor(new LogoutCommand(this, database));
         this.getCommand("unregister").setExecutor(new UnregisterCommand(this, database));

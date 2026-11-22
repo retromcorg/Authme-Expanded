@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.CustomEventListener;
 import org.bukkit.event.Event;
 import org.bukkit.event.Listener;
+import org.retromc.evolutions.bukkit.events.ClientHandshakeEvent;
 import uk.org.whoami.authme.AuthMe;
 import uk.org.whoami.authme.ConsoleLogger;
 import uk.org.whoami.authme.cache.auth.PlayerAuth;
@@ -58,8 +59,69 @@ public class AuthMeCustomListener extends CustomEventListener implements Listene
 
     }
 
+    private void tryCookieLogin(final Player player) {
+        if (player == null || !player.isOnline() || !plugin.getCookieLogin().isAvailable()) {
+            return;
+        }
+        final String name = player.getName().toLowerCase();
+        if (PlayerCache.getInstance().isAuthenticated(name) || !plugin.getAuthDatabase().isAuthAvailable(name)) {
+            return;
+        }
+        if (settings.isKickNonAuthenticatedStaff() && (player.hasPermission("authme.evolutions.staff") || player.isOp())) {
+            return;
+        }
+
+        plugin.getCookieLogin().request(player, new java.util.function.Consumer<String>() {
+            @Override
+            public void accept(String token) {
+                if (token == null || !player.isOnline() || PlayerCache.getInstance().isAuthenticated(name)) {
+                    return;
+                }
+                PlayerAuth stored = plugin.getAuthDatabase().getAuth(name);
+                if (stored == null) {
+                    return;
+                }
+                String ip = player.getAddress().getAddress().getHostAddress();
+                long expiresAt = plugin.getCookieLogin().verify(token, name, stored.getHash(), ip);
+                if (expiresAt == 0) {
+                    ConsoleLogger.info(player.getName() + " has an invalid or expired cookie login. Asking for a password.");
+                    return;
+                }
+
+                final AuthLoginEvent loginEvent = new AuthLoginEvent(callLogin.Reason.AuthmeSession, player);
+                Bukkit.getServer().getPluginManager().callEvent(loginEvent);
+                if (loginEvent.isCancelled()) {
+                    return;
+                }
+
+                PlayerAuth auth = new PlayerAuth(name, stored.getHash(), ip, new Date().getTime());
+                plugin.getAuthDatabase().updateSession(auth);
+                PlayerCache.getInstance().addPlayer(auth);
+                LimboPlayer limbo = LimboCache.getInstance().getLimboPlayer(name);
+                if (limbo != null) {
+                    player.getInventory().setContents(limbo.getInventory());
+                    player.getInventory().setArmorContents(limbo.getArmour());
+                    if (settings.isTeleportToSpawnEnabled()) {
+                        player.teleport(limbo.getLoc());
+                    }
+                    plugin.getServer().getScheduler().cancelTask(limbo.getTimeoutTaskId());
+                    LimboCache.getInstance().deleteLimboPlayer(name);
+                }
+                plugin.getCookieLogin().reissue(player, token, expiresAt);
+                player.sendMessage(m._("valid_session"));
+                ConsoleLogger.info(player.getDisplayName() + " logged in with a cookie login!");
+                callLogin(player, callLogin.Reason.AuthmeSession);
+            }
+        });
+    }
+
     @Override
     public void onCustomEvent(Event event) {
+
+        if (plugin.getCookieLogin().isAvailable() && event instanceof ClientHandshakeEvent) {
+            tryCookieLogin(((ClientHandshakeEvent) event).getPlayer());
+            return;
+        }
 
         if (plugin.isBetaEvolutionsEnabled() && (event instanceof PlayerEvolutionAuthEvent)) {
             if (event == null) {

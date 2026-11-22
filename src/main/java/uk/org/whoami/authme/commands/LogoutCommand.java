@@ -71,6 +71,9 @@ public class LogoutCommand implements CommandExecutor {
         database.updateSession(auth);
 
         PlayerCache.getInstance().removePlayer(name);
+        if (plugin instanceof uk.org.whoami.authme.AuthMe) {
+            ((uk.org.whoami.authme.AuthMe) plugin).getCookieLogin().clear(player);
+        }
 
         LimboCache.getInstance().addLimboPlayer(player);
         player.getInventory().setArmorContents(new ItemStack[0]);

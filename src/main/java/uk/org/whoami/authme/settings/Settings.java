@@ -83,6 +83,12 @@ public final class Settings extends Configuration {
         isKickOnFailedUUIDEnabled();
         isAllowUUIDFailedToRegisterEnabled();
         isAllowRegisteredNonAuthenticatedBypassEnabled();
+        isCookieLoginEnabled();
+        getCookieLoginState();
+        getCookieLoginScope();
+        getCookieLoginTimeout();
+        isCookieLoginBoundToIp();
+        getCookieLoginSecret();
         save();
     }
 
@@ -350,6 +356,62 @@ public final class Settings extends Configuration {
     public void setKickNonAuthenticatedEnabled(boolean value) {
         setProperty("betaevolutions.unauthenticated.kick", value);
         this.save();
+    }
+
+    public boolean isCookieLoginEnabled() {
+        String key = "cookielogin.enabled";
+        if (getString(key) == null) {
+            setProperty(key, false);
+        }
+        return getBoolean(key, false);
+    }
+
+    public String getCookieLoginState() {
+        String key = "cookielogin.state";
+        if (getString(key) == null) {
+            setProperty(key, "TRANSFER");
+        }
+        return getString(key, "TRANSFER").trim().toUpperCase();
+    }
+
+    public String getCookieLoginScope() {
+        String key = "cookielogin.scope";
+        if (getString(key) == null) {
+            setProperty(key, "DOMAIN");
+        }
+        return getString(key, "DOMAIN").trim().toUpperCase();
+    }
+
+    public int getCookieLoginTimeout() {
+        String key = "cookielogin.timeoutMinutes";
+        if (getString(key) == null) {
+            setProperty(key, 60);
+        }
+        return getInt(key, 60);
+    }
+
+    public boolean isCookieLoginBoundToIp() {
+        String key = "cookielogin.bindToIp";
+        if (getString(key) == null) {
+            setProperty(key, true);
+        }
+        return getBoolean(key, true);
+    }
+
+    public String getCookieLoginSecret() {
+        String key = "cookielogin.secret";
+        String current = getString(key);
+        if (current == null || current.trim().length() < 32) {
+            byte[] bytes = new byte[32];
+            new java.security.SecureRandom().nextBytes(bytes);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : bytes) {
+                sb.append(String.format("%02x", b));
+            }
+            setProperty(key, sb.toString());
+            return sb.toString();
+        }
+        return current.trim();
     }
 
     public boolean isAllowRegisteredNonAuthenticatedBypassEnabled() {

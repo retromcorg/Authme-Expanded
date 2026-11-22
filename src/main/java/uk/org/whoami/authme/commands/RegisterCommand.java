@@ -114,6 +114,7 @@ public class RegisterCommand implements CommandExecutor {
                 LimboCache.getInstance().deleteLimboPlayer(name);
             }
 
+            plugin.getCookieLogin().issue(player, name, hash, ip);
             player.sendMessage(m._("registered"));
             ConsoleLogger.info(player.getDisplayName() + " registered");
             player.teleport(player.getWorld().getSpawnLocation());
